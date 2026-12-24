@@ -7,6 +7,17 @@
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#1b2a4a;font-family:Georgia,'Times New Roman',serif}
   #scene{position:fixed;inset:0;display:block}
+  /* cinematic grade: warm vignette, gentle top glow, fine film grain */
+  #grade{position:fixed;inset:0;pointer-events:none;z-index:3;
+    background:
+      radial-gradient(ellipse at 50% 42%, rgba(0,0,0,0) 52%, rgba(24,12,20,.38) 100%),
+      linear-gradient(to bottom, rgba(255,170,90,.10), rgba(0,0,0,0) 26%, rgba(0,0,0,0) 78%, rgba(20,10,24,.22));
+    mix-blend-mode:multiply}
+  #grain{position:fixed;inset:-40px;pointer-events:none;z-index:4;opacity:.05;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.85'/%3E%3C/svg%3E");
+    animation:grain 0.9s steps(3) infinite}
+  @keyframes grain{0%{transform:translate(0,0)}33%{transform:translate(-14px,9px)}66%{transform:translate(11px,-13px)}100%{transform:translate(0,0)}}
+  .panel{z-index:5} #title{z-index:6} #fullmap{z-index:7}
   .panel{position:fixed;color:#fff8ec;background:rgba(24,20,38,.62);border:1px solid rgba(255,214,150,.45);
     border-radius:14px;padding:10px 14px;backdrop-filter:blur(6px);box-shadow:0 8px 28px rgba(0,0,0,.35)}
   #mission{top:16px;left:16px;max-width:340px}
@@ -39,6 +50,8 @@
 </head>
 <body>
 <canvas id="scene" aria-label="Senja Bay open world game"></canvas>
+<div id="grade"></div>
+<div id="grain"></div>
 
 <div id="mission" class="panel">
   <h2 id="mission-kicker">Delivery 1 of 6</h2>
