@@ -139,7 +139,7 @@ function shade(hex, amt) {
 }
 
 const asphaltTex = () => canvasTexture(256, 256, (g, w, h) => {
-  g.fillStyle = '#33353c'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#3d4470'; g.fillRect(0, 0, w, h);
   // aggregate speckle at several scales
   for (let i = 0; i < 9000; i++) {
     const v = 90 + rand() * 130;
@@ -219,12 +219,12 @@ export function buildWorld(scene) {
 
   // ---- sky, sun, fog -------------------------------------------------
   // Warm aerial haze: the far shore and volcano melt into the sunset.
-  scene.fog = new THREE.Fog(0xeaa27c, 190, 980);
+  scene.fog = new THREE.Fog(0xa8dcf2, 300, 1250);
   const sky = new THREE.Mesh(
     new THREE.SphereGeometry(1400, 24, 14),
     new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false,
-      uniforms: { sunDir: { value: new THREE.Vector3(-0.82, 0.16, 0.34).normalize() } },
+      uniforms: { sunDir: { value: new THREE.Vector3(-0.55, 0.52, 0.34).normalize() } },
       vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position);
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
       fragmentShader: `varying vec3 vDir; uniform vec3 sunDir;
@@ -232,10 +232,10 @@ export function buildWorld(scene) {
         void main(){
           vec3 d = normalize(vDir);
           float h = clamp(d.y, -0.08, 1.0);
-          vec3 horizon = vec3(1.05, 0.58, 0.30);
-          vec3 low = vec3(0.99, 0.68, 0.44);
-          vec3 mid = vec3(0.72, 0.58, 0.66);
-          vec3 zenith = vec3(0.20, 0.34, 0.62);
+          vec3 horizon = vec3(1.02, 0.78, 0.48);
+          vec3 low = vec3(0.62, 0.86, 0.98);
+          vec3 mid = vec3(0.25, 0.68, 0.98);
+          vec3 zenith = vec3(0.05, 0.42, 0.95);
           vec3 col = mix(horizon, low, smoothstep(0.0, 0.10, h));
           col = mix(col, mid, smoothstep(0.08, 0.34, h));
           col = mix(col, zenith, smoothstep(0.30, 0.78, h));
@@ -274,10 +274,10 @@ export function buildWorld(scene) {
     pmrem.dispose();
   }
 
-  const hemi = new THREE.HemisphereLight(0xffd2a0, 0x4e5e6e, 0.85);
+  const hemi = new THREE.HemisphereLight(0xbfe8ff, 0x5e8f4e, 1.25);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xff9a4e, 3.1);
-  sun.position.set(-330, 120, 140);
+  const sun = new THREE.DirectionalLight(0xfff0d0, 3.6);
+  sun.position.set(-280, 340, 180);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.camera.left = -190; sun.shadow.camera.right = 190;
@@ -287,7 +287,7 @@ export function buildWorld(scene) {
   sun.shadow.normalBias = 0.6;
   sun.shadow.radius = 4;
   scene.add(sun); scene.add(sun.target);
-  const fill = new THREE.DirectionalLight(0x8fb6e8, 0.4);
+  const fill = new THREE.DirectionalLight(0x8fd8ff, 0.75);
   fill.position.set(240, 200, -180);
   scene.add(fill);
   // low warm bounce off the sea from the west
@@ -386,8 +386,8 @@ export function buildWorld(scene) {
   groundGeo.rotateX(-Math.PI / 2);
   const pos = groundGeo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
-  const cSand = new THREE.Color(0xe8cf9e), cGrass = new THREE.Color(0x6fae5a),
-    cGrassDry = new THREE.Color(0x9ab464), cCity = new THREE.Color(0xb8a88e),
+  const cSand = new THREE.Color(0xffe08a), cGrass = new THREE.Color(0x2ec94e),
+    cGrassDry = new THREE.Color(0x7ee83a), cCity = new THREE.Color(0xffd9a0),
     cRock = new THREE.Color(0x7a6a5e), c = new THREE.Color();
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i);
@@ -457,14 +457,14 @@ export function buildWorld(scene) {
     for (const side of [-1, 1]) {
       const edge = new THREE.Mesh(
         new THREE.PlaneGeometry(vertical ? 0.3 : len, vertical ? len : 0.3),
-        new THREE.MeshBasicMaterial({ color: 0xe9e2cf, transparent: true, opacity: 0.55 }));
+        new THREE.MeshBasicMaterial({ color: side < 0 ? 0x00e5ff : 0xff2e88, transparent: true, opacity: 0.9 }));
       edge.rotation.x = -Math.PI / 2;
       edge.position.set(vertical ? x + side * (ROAD_W / 2 - 0.7) : x, 0.09,
         vertical ? z : z + side * (ROAD_W / 2 - 0.7));
       world.add(edge);
     }
     // dashed centre line
-    const dashGeo = new THREE.PlaneGeometry(vertical ? 0.42 : 3.4, vertical ? 3.4 : 0.42);
+    const dashGeo = new THREE.PlaneGeometry(vertical ? 0.65 : 3.8, vertical ? 3.8 : 0.65);
     for (let d = -len / 2 + 4; d < len / 2 - 3; d += 8) {
       const dash = new THREE.Mesh(dashGeo, lineMat);
       dash.rotation.x = -Math.PI / 2;
@@ -492,9 +492,10 @@ export function buildWorld(scene) {
 
   // ---- buildings --------------------------------------------------------
   const palettes = [
-    ['#e8d8b8', '#9a6a44'], ['#dfb49a', '#7c4a3a'], ['#cfe0d8', '#4f7268'],
-    ['#e9e2d0', '#8a7a52'], ['#d9c6e2', '#6a5680'], ['#f0d9a8', '#a8763e'],
-    ['#c8d8e8', '#546a84'], ['#eac9c0', '#96604f'],
+    ['#ffd23f', '#e63a2e'], ['#ff8ac2', '#7a1fa2'], ['#2ee6c8', '#00695c'],
+    ['#fff3d6', '#ff6a00'], ['#b388ff', '#4527a0'], ['#ffe082', '#d84315'],
+    ['#4fc3f7', '#01579b'], ['#ffab91', '#bf360c'], ['#aeea00', '#33691e'],
+    ['#ff5252', '#880e4f'],
   ];
   const leafMatsEarly = [std(0x4e8f4a, { roughness: 1, flatShading: true }), std(0x5da354, { roughness: 1, flatShading: true })];
   const roofMat = std(0x8a5a44, { roughness: 1 });
@@ -1179,6 +1180,393 @@ export function buildWorld(scene) {
       dust.position.x = Math.sin(t * 0.05) * 6;
       dust.position.y = Math.sin(t * 0.11) * 1.4;
     });
+  }
+
+  // ---- festival density: bunting, direction signs, balloons ----------
+  // Triangle bunting strung across the main streets, one merged mesh with
+  // vertex colours so the whole festival costs a single draw call.
+  {
+    const cols = [0xff2e88, 0xffd23f, 0x2ee66b, 0x0aa6c8, 0xff7a1a, 0x7a4aeb].map((c) => new THREE.Color(c));
+    const pos = [], col = [];
+    const strings = [];
+    for (const x of ROADS_X) for (let z = -135; z <= 135; z += 45) strings.push([x - 11, z, x + 11, z]);
+    for (const z of ROADS_Z) for (let x = -135; x <= 90; x += 45) strings.push([x, z - 11, x, z + 11]);
+    let n = 0;
+    for (const [x1, z1, x2, z2] of strings) {
+      for (let i = 0; i < 13; i++) {
+        const f = i / 12, sag = Math.sin(f * Math.PI) * 1.6;
+        const cx = x1 + (x2 - x1) * f, cz = z1 + (z2 - z1) * f, cy = 8.6 - sag;
+        const dx = (x2 - x1) / 22, dz = (z2 - z1) / 22;
+        pos.push(cx - dx * 0.8, cy, cz - dz * 0.8, cx + dx * 0.8, cy, cz + dz * 0.8, cx, cy - 1.7, cz);
+        const c = cols[n++ % cols.length];
+        for (let k = 0; k < 3; k++) col.push(c.r, c.g, c.b);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geo.computeVertexNormals();
+    const flags = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
+      vertexColors: true, side: THREE.DoubleSide, roughness: 0.8,
+      emissive: 0x331a08, emissiveIntensity: 0.6,
+    }));
+    world.add(flags);
+    animated.push((t) => { flags.position.y = Math.sin(t * 1.7) * 0.14; });
+  }
+  // Big readable direction signs at the busiest corners.
+  function signPost(x, z, rotY, lines) {
+    const tex = canvasTexture(512, 320, (g, w, h) => {
+      g.fillStyle = '#14204d'; g.fillRect(0, 0, w, h);
+      g.strokeStyle = '#ffd23f'; g.lineWidth = 14; g.strokeRect(8, 8, w - 16, h - 16);
+      g.textAlign = 'left';
+      lines.forEach(([txt, color], i) => {
+        g.fillStyle = color; g.font = 'bold 52px Arial, sans-serif';
+        g.fillText(txt, 34, 88 + i * 78);
+      });
+    });
+    const grp = new THREE.Group();
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 7.4, 7), lampPole);
+    pole.position.y = 3.7; pole.castShadow = true; grp.add(pole);
+    const board = new THREE.Mesh(new THREE.BoxGeometry(7.6, 4.7, 0.3),
+      [lampPole, lampPole, lampPole, lampPole,
+        new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.5, roughness: 0.6 }),
+        lampPole]);
+    board.position.y = 6.4; board.castShadow = true; grp.add(board);
+    grp.position.set(x, 0, z); grp.rotation.y = rotY;
+    world.add(grp);
+    colliders.push({ x, z, r: 1.1 });
+  }
+  signPost(11, 49, Math.PI, [['MARKET ↑', '#ffd23f'], ['CLOCK TOWER →', '#5ff2ff'], ['BEACH ↓', '#2ee66b']]);
+  signPost(71, -49, -Math.PI / 2, [['LIGHTHOUSE →', '#ffd23f'], ['HARBOUR ↓', '#5ff2ff'], ['FERRIS ↑', '#ff8ac2']]);
+  signPost(-49, -71, Math.PI / 2, [['FERRIS ↑', '#ff8ac2'], ['MARKET →', '#ffd23f'], ['VOLCANO ←', '#ffb45e']]);
+  signPost(-11, 131, 0, [['BEACH →', '#2ee66b'], ['HARBOUR ↑', '#5ff2ff'], ['MARKET ↓', '#ffd23f']]);
+  // Balloon clusters bobbing over the market and beach kiosks.
+  {
+    const balloons = new THREE.Group();
+    const spots = [[24, 38], [44, 62], [-28, -96], [96, 104], [128, -18], [-96, 44]];
+    for (const [bx, bz] of spots) {
+      for (let i = 0; i < 7; i++) {
+        const b = new THREE.Mesh(new THREE.SphereGeometry(0.85, 12, 10),
+          std([0xff2e88, 0xffd23f, 0x0aa6c8, 0x2ee66b, 0xff7a1a][i % 5], { roughness: 0.35 }));
+        b.scale.y = 1.18;
+        b.position.set(bx + (rand() - 0.5) * 3.4, 6.4 + rand() * 2.6, bz + (rand() - 0.5) * 3.4);
+        b.castShadow = true;
+        balloons.add(b);
+      }
+    }
+    world.add(balloons);
+    animated.push((t) => { balloons.position.y = Math.sin(t * 0.9) * 0.55; balloons.rotation.y = Math.sin(t * 0.22) * 0.03; });
+  }
+
+  // ---- FESTIVAL CIRCUIT: the whole main street becomes a kart-festival ----
+  // Red/white kerbs, start gantry, crowd barriers, grandstand crowd, item
+  // boxes, boost pads, cones, tyre stacks, banners, confetti and fireworks.
+  // Original procedural dressing; instanced where it repeats a lot.
+  {
+    const FEST = [0xff2e88, 0xffd23f, 0x00e5ff, 0x2ee66b, 0xff6a00, 0x7a4aeb, 0xff1744, 0x00b0ff];
+    const dummy = new THREE.Object3D();
+    const tmpColor = new THREE.Color();
+
+    // red/white kerb blocks lining both festival avenues (z=60 and x=60)
+    const kerbGeo = new THREE.BoxGeometry(3.2, 0.55, 1.1);
+    const kerbMat = new THREE.MeshStandardMaterial({ roughness: 0.6 });
+    const kerbSpots = [];
+    for (let x = -150; x <= 150; x += 3.25) { kerbSpots.push([x, 60 - 8.6, 0]); kerbSpots.push([x, 60 + 8.6, 0]); }
+    for (let z = -150; z <= 150; z += 3.25) { kerbSpots.push([60 - 8.6, z, 1]); kerbSpots.push([60 + 8.6, z, 1]); }
+    const kerbs = new THREE.InstancedMesh(kerbGeo, kerbMat, kerbSpots.length);
+    kerbSpots.forEach(([x, z, rot], i) => {
+      dummy.position.set(x, 0.28, z); dummy.rotation.set(0, rot ? Math.PI / 2 : 0, 0); dummy.scale.setScalar(1);
+      dummy.updateMatrix(); kerbs.setMatrixAt(i, dummy.matrix);
+      kerbs.setColorAt(i, tmpColor.setHex(i % 2 ? 0xffffff : 0xe62117));
+    });
+    kerbs.receiveShadow = true;
+    world.add(kerbs);
+
+    // checkered start/finish lines across both avenues
+    const checkTex = canvasTexture(256, 64, (g, w, h) => {
+      for (let y = 0; y < 4; y++) for (let x = 0; x < 16; x++) {
+        g.fillStyle = (x + y) % 2 ? '#14141c' : '#ffffff';
+        g.fillRect(x * w / 16, y * h / 4, w / 16, h / 4);
+      }
+    });
+    for (const [x, z, rot] of [[60, 60, 0], [0, 60, 0], [60, 0, 1], [60, 120, 1], [-60, 60, 0]]) {
+      const line = new THREE.Mesh(new THREE.PlaneGeometry(15, 3.6),
+        new THREE.MeshBasicMaterial({ map: checkTex }));
+      line.rotation.x = -Math.PI / 2; line.rotation.z = rot ? Math.PI / 2 : 0;
+      line.position.set(x, 0.14, z);
+      world.add(line);
+    }
+
+    // inflatable start gantry with a huge readable banner
+    function gantry(x, z, rotY, title, bg) {
+      const grp = new THREE.Group();
+      const tubeMat = std(bg, { roughness: 0.35, emissive: bg, emissiveIntensity: 0.18 });
+      for (const sx of [-9.5, 9.5]) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.35, 11, 12), tubeMat);
+        leg.position.set(sx, 5.5, 0); leg.castShadow = true; grp.add(leg);
+        const foot = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 2.1, 1.1, 12), std(0xffffff, { roughness: 0.5 }));
+        foot.position.set(sx, 0.55, 0); grp.add(foot);
+        const ball = new THREE.Mesh(new THREE.SphereGeometry(1.5, 14, 10), std(0xffd23f, { roughness: 0.3, emissive: 0xcc8800, emissiveIntensity: 0.5 }));
+        ball.position.set(sx, 11.4, 0); ball.castShadow = true; grp.add(ball);
+      }
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 21, 12), tubeMat);
+      beam.rotation.z = Math.PI / 2; beam.position.y = 11; beam.castShadow = true; grp.add(beam);
+      const tex = canvasTexture(1024, 192, (g, w, h) => {
+        g.fillStyle = '#141452'; g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 32; i++) { g.fillStyle = i % 2 ? '#fff' : '#14141c'; g.fillRect(i * w / 32, 0, w / 32, 26); g.fillRect(i * w / 32, h - 26, w / 32, 26); }
+        g.fillStyle = '#ffd23f'; g.font = '900 92px Arial, sans-serif'; g.textAlign = 'center';
+        g.strokeStyle = '#ff2e88'; g.lineWidth = 10;
+        g.strokeText(title, w / 2, h / 2 + 34); g.fillText(title, w / 2, h / 2 + 34);
+      });
+      const banner = new THREE.Mesh(new THREE.BoxGeometry(18.5, 3.4, 0.35),
+        [tubeMat, tubeMat, tubeMat, tubeMat,
+          new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.55 }),
+          new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.55 })]);
+      banner.position.y = 8.6; banner.castShadow = true; grp.add(banner);
+      grp.position.set(x, 0, z); grp.rotation.y = rotY;
+      world.add(grp);
+      colliders.push({ x: x - Math.cos(rotY) * 9.5, z: z + Math.sin(rotY) * 9.5, r: 2 });
+      colliders.push({ x: x + Math.cos(rotY) * 9.5, z: z - Math.sin(rotY) * 9.5, r: 2 });
+    }
+    gantry(60, 60, 0, 'SENJA BAY FESTIVAL', 0xff2e88);
+    gantry(0, 60, 0, 'DELIVER FAST!', 0x00b0ff);
+    gantry(60, 0, Math.PI / 2, '6 PARCELS · GO!', 0xff6a00);
+    gantry(-60, 60, 0, 'OPEN WORLD GP', 0x7a4aeb);
+
+    // crowd barriers with sponsor-colour panels along the avenues
+    const barrierGeo = new THREE.BoxGeometry(4.4, 1.25, 0.28);
+    const barrierMat = new THREE.MeshStandardMaterial({ roughness: 0.55, emissive: 0x222222, emissiveIntensity: 0.35 });
+    const barrierSpots = [];
+    for (let x = -145; x <= 145; x += 9) { barrierSpots.push([x, 60 - 11.4, 0]); barrierSpots.push([x + 4.5, 60 + 11.4, 0]); }
+    for (let z = -145; z <= 145; z += 9) { barrierSpots.push([60 - 11.4, z + 4.5, 1]); barrierSpots.push([60 + 11.4, z, 1]); }
+    const barriers = new THREE.InstancedMesh(barrierGeo, barrierMat, barrierSpots.length);
+    barrierSpots.forEach(([x, z, rot], i) => {
+      dummy.position.set(x, 0.75, z); dummy.rotation.set(0, rot ? Math.PI / 2 : 0, 0); dummy.scale.setScalar(1);
+      dummy.updateMatrix(); barriers.setMatrixAt(i, dummy.matrix);
+      barriers.setColorAt(i, tmpColor.setHex(FEST[i % FEST.length]));
+    });
+    barriers.receiveShadow = true;
+    world.add(barriers);
+
+    // grandstands packed with a colourful crowd (instanced heads + bodies)
+    function grandstand(x, z, rotY) {
+      const grp = new THREE.Group();
+      for (let row = 0; row < 5; row++) {
+        const bench = box(34, 0.9, 2.2, std(FEST[row % FEST.length], { roughness: 0.7 }), 0, 1 + row * 1.35, -row * 2.1);
+        grp.add(bench);
+      }
+      const roof = box(36, 0.5, 13, std(0xff2e88, { roughness: 0.5, emissive: 0x880044, emissiveIntensity: 0.4 }), 0, 10.6, -4.5);
+      roof.rotation.x = 0.18; grp.add(roof);
+      for (const sx of [-16.5, 16.5]) grp.add(box(0.7, 10.5, 0.7, lampPole, sx, 5.2, -8.5));
+      grp.position.set(x, 0, z); grp.rotation.y = rotY;
+      world.add(grp);
+      const heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.34, 8, 6),
+        new THREE.MeshStandardMaterial({ roughness: 0.7 }), 5 * 26);
+      const bodies = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.34, 0.55, 3, 8),
+        new THREE.MeshStandardMaterial({ roughness: 0.85 }), 5 * 26);
+      let n = 0;
+      for (let row = 0; row < 5; row++) for (let i = 0; i < 26; i++) {
+        const lx = -15.5 + i * 1.24 + (rand() - 0.5) * 0.3;
+        const ly = 1.9 + row * 1.35, lz = -row * 2.1;
+        const wx = x + Math.cos(rotY) * lx + Math.sin(rotY) * lz;
+        const wz = z - Math.sin(rotY) * lx + Math.cos(rotY) * lz;
+        dummy.rotation.set(0, rotY, 0); dummy.scale.setScalar(0.92 + rand() * 0.2);
+        dummy.position.set(wx, ly + 0.75, wz); dummy.updateMatrix();
+        heads.setMatrixAt(n, dummy.matrix);
+        heads.setColorAt(n, tmpColor.setHex(pick([0xc98a5e, 0x8a5a3a, 0xe0aa7a, 0x6e4630, 0xffd23f, 0xff2e88])));
+        dummy.position.set(wx, ly, wz); dummy.updateMatrix();
+        bodies.setMatrixAt(n, dummy.matrix);
+        bodies.setColorAt(n, tmpColor.setHex(FEST[Math.floor(rand() * FEST.length)]));
+        n++;
+      }
+      
+      world.add(heads, bodies);
+      colliders.push({ x, z, r: 10 });
+    }
+    grandstand(30, 82, Math.PI);
+    grandstand(82, 30, -Math.PI / 2);
+    grandstand(-30, 38, 0);
+
+    // glowing item boxes floating over the road, spinning and bobbing
+    const itemBoxes = [];
+    const itemTex = canvasTexture(128, 128, (g, w, h) => {
+      const grad = g.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, '#00e5ff'); grad.addColorStop(0.5, '#7a4aeb'); grad.addColorStop(1, '#ff2e88');
+      g.fillStyle = grad; g.fillRect(0, 0, w, h);
+      g.strokeStyle = '#fff'; g.lineWidth = 8; g.strokeRect(8, 8, w - 16, h - 16);
+      g.fillStyle = '#fff'; g.font = '900 84px Arial'; g.textAlign = 'center';
+      g.fillText('?', w / 2, h / 2 + 30);
+    });
+    const itemMat = new THREE.MeshStandardMaterial({
+      map: itemTex, emissiveMap: itemTex, emissive: 0xffffff, emissiveIntensity: 0.85,
+      transparent: true, opacity: 0.94, roughness: 0.25,
+    });
+    const itemSpots = [];
+    for (let x = -120; x <= 135; x += 34) itemSpots.push([x, 60 + ((x / 34) % 2 ? -3.4 : 3.4)]);
+    for (let z = -120; z <= 135; z += 34) itemSpots.push([60 + ((z / 34) % 2 ? 3.4 : -3.4), z]);
+    for (const [x, z] of itemSpots) {
+      const cube = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.9, 1.9), itemMat);
+      cube.position.set(x, 2.1, z); cube.castShadow = true;
+      world.add(cube); itemBoxes.push(cube);
+    }
+    animated.push((t) => {
+      itemBoxes.forEach((cube, i) => {
+        cube.rotation.y = t * 1.8 + i;
+        cube.rotation.x = Math.sin(t * 1.3 + i) * 0.35;
+        cube.position.y = 2.1 + Math.sin(t * 2.2 + i * 1.7) * 0.45;
+      });
+    });
+
+    // boost pads: glowing chevrons painted on the asphalt
+    const boostTex = canvasTexture(128, 128, (g, w, h) => {
+      g.clearRect(0, 0, w, h);
+      for (let i = 0; i < 3; i++) {
+        g.fillStyle = ['#00e5ff', '#2ee66b', '#ffd23f'][i];
+        g.beginPath();
+        g.moveTo(14, h - 18 - i * 34); g.lineTo(w / 2, h - 52 - i * 34); g.lineTo(w - 14, h - 18 - i * 34);
+        g.lineTo(w - 14, h - 2 - i * 34); g.lineTo(w / 2, h - 36 - i * 34); g.lineTo(14, h - 2 - i * 34);
+        g.closePath(); g.fill();
+      }
+    });
+    for (const [x, z, rot] of [[30, 60, -Math.PI / 2], [95, 60, -Math.PI / 2], [-95, 60, -Math.PI / 2],
+      [60, 95, Math.PI], [60, -35, Math.PI], [60, -95, 0], [-30, 60, Math.PI / 2]]) {
+      const pad = new THREE.Mesh(new THREE.PlaneGeometry(6.5, 8),
+        new THREE.MeshBasicMaterial({ map: boostTex, transparent: true, opacity: 0.95, depthWrite: false }));
+      pad.rotation.x = -Math.PI / 2; pad.rotation.z = rot;
+      pad.position.set(x, 0.16, z);
+      world.add(pad);
+    }
+
+    // traffic cones and tyre stacks (instanced)
+    const cones = new THREE.InstancedMesh(new THREE.ConeGeometry(0.55, 1.35, 10),
+      new THREE.MeshStandardMaterial({ color: 0xff6a00, roughness: 0.6, emissive: 0x662200, emissiveIntensity: 0.5 }), 90);
+    for (let i = 0; i < 90; i++) {
+      const onZ = i % 2 === 0;
+      const along = -140 + (i * 37) % 280;
+      const side = (i % 4 < 2 ? -1 : 1) * (6.4 + (i % 3));
+      dummy.position.set(onZ ? along : 60 + side, 0.68, onZ ? 60 + side : along);
+      dummy.rotation.set(0, rand() * 3, 0); dummy.scale.setScalar(1);
+      dummy.updateMatrix(); cones.setMatrixAt(i, dummy.matrix);
+    }
+    world.add(cones);
+    const tyres = new THREE.InstancedMesh(new THREE.TorusGeometry(0.85, 0.38, 8, 16),
+      new THREE.MeshStandardMaterial({ roughness: 0.85 }), 72);
+    for (let i = 0; i < 72; i++) {
+      const stack = Math.floor(i / 3), level = i % 3;
+      const onZ = stack % 2 === 0;
+      const along = -135 + (stack * 53) % 270;
+      const side = (stack % 4 < 2 ? -1 : 1) * 10.2;
+      dummy.position.set(onZ ? along : 60 + side, 0.42 + level * 0.78, onZ ? 60 + side : along);
+      dummy.rotation.set(Math.PI / 2, 0, 0); dummy.scale.setScalar(1);
+      dummy.updateMatrix(); tyres.setMatrixAt(i, dummy.matrix);
+      tyres.setColorAt(i, tmpColor.setHex(level === 1 ? 0xffffff : FEST[stack % FEST.length]));
+    }
+    world.add(tyres);
+
+    // tall festival flag poles with big waving banners
+    const flagPoles = [];
+    for (let i = 0; i < 26; i++) {
+      const onZ = i % 2 === 0;
+      const along = -140 + i * 11.5;
+      const side = (i % 4 < 2 ? -1 : 1) * 12.6;
+      const x = onZ ? along : 60 + side, z = onZ ? 60 + side : along;
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 13, 7), lampPole);
+      pole.position.set(x, 6.5, z); pole.castShadow = true; world.add(pole);
+      const flag = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 2.6, 8, 1),
+        std(FEST[i % FEST.length], { side: THREE.DoubleSide, roughness: 0.7, emissive: FEST[i % FEST.length], emissiveIntensity: 0.22 }));
+      flag.position.set(x + 2.35, 11.4, z);
+      flag.castShadow = true; world.add(flag); flagPoles.push(flag);
+    }
+    animated.push((t) => {
+      flagPoles.forEach((flag, i) => {
+        flag.rotation.y = Math.sin(t * 1.6 + i * 0.8) * 0.38;
+        flag.scale.x = 1 + Math.sin(t * 3.1 + i) * 0.07;
+      });
+    });
+
+    // giant festival balloons + a blimp over the bay
+    const bigBalloons = new THREE.Group();
+    for (let i = 0; i < 16; i++) {
+      const b = new THREE.Mesh(new THREE.SphereGeometry(2.6 + rand() * 1.6, 16, 12),
+        std(FEST[i % FEST.length], { roughness: 0.28, emissive: FEST[i % FEST.length], emissiveIntensity: 0.25 }));
+      b.scale.y = 1.16;
+      const a = rand() * Math.PI * 2, r = 40 + rand() * 150;
+      b.position.set(Math.cos(a) * r, 30 + rand() * 26, Math.sin(a) * r);
+      b.castShadow = true; bigBalloons.add(b);
+    }
+    const blimp = new THREE.Group();
+    const blimpBody = new THREE.Mesh(new THREE.SphereGeometry(9, 20, 14),
+      std(0xffd23f, { roughness: 0.35, emissive: 0x886600, emissiveIntensity: 0.35 }));
+    blimpBody.scale.set(2.5, 1, 1); blimp.add(blimpBody);
+    const blimpStripe = new THREE.Mesh(new THREE.SphereGeometry(9.15, 20, 14),
+      std(0xff2e88, { roughness: 0.4 }));
+    blimpStripe.scale.set(0.55, 1.01, 1.01); blimp.add(blimpStripe);
+    const gondola = box(9, 2.4, 3.4, std(0x141452), 0, -9.2, 0); blimp.add(gondola);
+    blimp.position.set(-70, 86, -60); blimp.rotation.y = 0.6;
+    bigBalloons.add(blimp);
+    world.add(bigBalloons);
+    animated.push((t) => {
+      bigBalloons.position.y = Math.sin(t * 0.35) * 2.2;
+      blimp.position.x = -70 + Math.sin(t * 0.045) * 55;
+      blimp.rotation.y = 0.6 + Math.cos(t * 0.045) * 0.35;
+    });
+
+    // falling confetti over the festival avenues (colourful points)
+    {
+      const count = 1400;
+      const positions = new Float32Array(count * 3);
+      const colors = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        const onZ = rand() < 0.55;
+        positions[i * 3] = onZ ? rand() * 300 - 150 : 60 + (rand() - 0.5) * 46;
+        positions[i * 3 + 1] = rand() * 30;
+        positions[i * 3 + 2] = onZ ? 60 + (rand() - 0.5) * 46 : rand() * 300 - 150;
+        tmpColor.setHex(FEST[i % FEST.length]);
+        colors[i * 3] = tmpColor.r; colors[i * 3 + 1] = tmpColor.g; colors[i * 3 + 2] = tmpColor.b;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      const confetti = new THREE.Points(geo, new THREE.PointsMaterial({
+        size: 0.42, vertexColors: true, transparent: true, opacity: 0.95, depthWrite: false,
+      }));
+      world.add(confetti);
+      animated.push((t) => {
+        confetti.position.y = -((t * 2.4) % 30);
+        confetti.rotation.y = Math.sin(t * 0.12) * 0.02;
+      });
+    }
+
+    // fireworks bursts over the ferris wheel and harbour
+    {
+      const bursts = [];
+      for (let b = 0; b < 6; b++) {
+        const count = 130;
+        const positions = new Float32Array(count * 3);
+        for (let i = 0; i < count; i++) {
+          const th = rand() * Math.PI * 2, ph = Math.acos(2 * rand() - 1), r = 9 + rand() * 8;
+          positions[i * 3] = Math.sin(ph) * Math.cos(th) * r;
+          positions[i * 3 + 1] = Math.cos(ph) * r;
+          positions[i * 3 + 2] = Math.sin(ph) * Math.sin(th) * r;
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        const pts = new THREE.Points(geo, new THREE.PointsMaterial({
+          color: FEST[b % FEST.length], size: 1.15, transparent: true, opacity: 0.95,
+          blending: THREE.AdditiveBlending, depthWrite: false,
+        }));
+        pts.position.set([-90, 150, 30, -150, 90, -30][b], 78 + (b % 3) * 16, [-90, -60, 150, 90, 120, -150][b]);
+        world.add(pts); bursts.push(pts);
+      }
+      animated.push((t) => {
+        bursts.forEach((pts, i) => {
+          const cycle = ((t * 0.24 + i * 0.37) % 1);
+          const s = 0.25 + cycle * 1.5;
+          pts.scale.set(s, s, s);
+          pts.material.opacity = Math.max(0, 0.95 - cycle * 0.95);
+        });
+      });
+    }
   }
 
   return { colliders, animated, sun };

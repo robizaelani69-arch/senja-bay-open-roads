@@ -9,14 +9,14 @@ function drawMap(ctx, size, player, target, heading, labels) {
   const px = (x) => size / 2 + x * scale;
   const pz = (z) => size / 2 + z * scale;
   // sea, then the island
-  ctx.fillStyle = '#1d6f83';
+  ctx.fillStyle = '#0aa6c8';
   ctx.fillRect(0, 0, size, size);
   ctx.fillStyle = '#e8cf9e';
   ctx.beginPath(); ctx.arc(size / 2, size / 2, 246 * scale, 0, 7); ctx.fill();
-  ctx.fillStyle = '#7fae62';
+  ctx.fillStyle = '#58c94e';
   ctx.beginPath(); ctx.arc(size / 2, size / 2, 232 * scale, 0, 7); ctx.fill();
   // city ground
-  ctx.fillStyle = '#c9b894';
+  ctx.fillStyle = '#f2d492';
   ctx.fillRect(px(-178), pz(-178), 356 * scale, 356 * scale);
   // volcano shoulder
   const grad = ctx.createRadialGradient(px(-215), pz(-215), 4, px(-215), pz(-215), 95 * scale);
@@ -27,7 +27,7 @@ function drawMap(ctx, size, player, target, heading, labels) {
   ctx.fillStyle = '#5fa8c0';
   ctx.beginPath(); ctx.arc(px(-30), pz(90), 12 * scale, 0, 7); ctx.fill();
   // streets
-  ctx.strokeStyle = '#45484f';
+  ctx.strokeStyle = '#23233d';
   ctx.lineCap = 'round';
   ctx.lineWidth = Math.max(2, ROAD_W * scale);
   for (const x of ROADS_X) { ctx.beginPath(); ctx.moveTo(px(x), pz(-165)); ctx.lineTo(px(x), pz(165)); ctx.stroke(); }
@@ -44,12 +44,12 @@ function drawMap(ctx, size, player, target, heading, labels) {
   ctx.setLineDash([]);
   // route to the target
   if (target) {
-    ctx.strokeStyle = '#ffb45e';
-    ctx.lineWidth = Math.max(2, size / 130);
+    ctx.strokeStyle = '#ff7a1a';
+    ctx.lineWidth = Math.max(4, size / 70);
     ctx.setLineDash([7, 6]);
     ctx.beginPath(); ctx.moveTo(px(player.x), pz(player.z)); ctx.lineTo(px(target.x), pz(target.z)); ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = '#ffb45e';
+    ctx.fillStyle = '#ff2e88';
     ctx.beginPath(); ctx.arc(px(target.x), pz(target.z), Math.max(4, size / 62), 0, 7); ctx.fill();
     ctx.strokeStyle = '#fff3da'; ctx.lineWidth = 2; ctx.stroke();
   }
@@ -96,11 +96,18 @@ export function makeHud() {
     speedNum: document.getElementById('speed-num'),
     prompt: document.getElementById('prompt'),
     toast: document.getElementById('toast'),
+    pips: [...document.querySelectorAll('#pips i')],
+    compass: document.getElementById('compass'),
+    speedFill: document.getElementById('speedfill'),
+    position: document.getElementById('position'),
   };
   let toastUntil = 0;
   return {
-    setMission(brief, targetName, metres) {
+    setMission(brief, targetName, metres, index = 0) {
+      els.pips.forEach((el, i) => { el.className = i < index ? 'done' : i === index ? 'now' : ''; });
       els.kicker.textContent = brief.kicker;
+      const ord = ['1<small>ST</small>', '2<small>ND</small>', '3<small>RD</small>', '4<small>TH</small>', '5<small>TH</small>', '6<small>TH</small>'];
+      if (els.position) els.position.innerHTML = (ord[Math.min(index, 5)] || '6<small>TH</small>') + ' 📦';
       els.text.textContent = brief.text;
       els.dist.textContent = targetName ? `➤ ${targetName} · ${Math.round(metres)} m` : '';
     },
@@ -111,7 +118,7 @@ export function makeHud() {
     },
     setSpeed(kmh) {
       els.speed.style.display = kmh === null ? 'none' : 'block';
-      if (kmh !== null) els.speedNum.textContent = Math.round(Math.abs(kmh));
+      if (kmh !== null) { els.speedNum.textContent = Math.round(Math.abs(kmh)); els.speedFill.style.width = Math.min(100, Math.abs(kmh)) + '%'; }
     },
     setPrompt(text) {
       els.prompt.style.display = text ? 'block' : 'none';
@@ -126,6 +133,9 @@ export function makeHud() {
       if (toastUntil && now > toastUntil) { els.toast.style.display = 'none'; toastUntil = 0; }
     },
     drawMaps(player, target, heading, bigOpen) {
+      const dirs = ['N','NE','E','SE','S','SW','W','NW'];
+      const idx = ((Math.round(heading / (Math.PI / 4)) % 8) + 8) % 8;
+      els.compass.innerHTML = [dirs[(idx + 6) % 8], dirs[(idx + 7) % 8], '<b>▲ ' + dirs[idx] + '</b>', dirs[(idx + 1) % 8], dirs[(idx + 2) % 8]].join('&nbsp;&nbsp;');
       drawMap(mini.getContext('2d'), mini.width, player, target, heading, false);
       if (bigOpen) drawMap(big.getContext('2d'), big.width, player, target, heading, true);
     },

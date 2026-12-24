@@ -13,14 +13,14 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.08;
+renderer.toneMappingExposure = 1.24;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 let pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
 renderer.setPixelRatio(pixelRatio);
 
 const scene = new THREE.Scene();
 scene.userData.renderer = renderer;
-const camera = new THREE.PerspectiveCamera(54, 1, 0.1, 2600);
+const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 2600);
 
 const { colliders, animated, sun } = buildWorld(scene);
 const pedestrians = makePedestrians(scene);
@@ -50,6 +50,27 @@ beamCone.rotation.x = -Math.PI / 2 - 0.045;
 beamCone.position.set(0, 0.8, 11);
 playerCar.group.add(beamCone);
 
+// boost flames that stretch with speed, kart-style
+const boostFlames = [];
+for (const sx of [-0.66, 0.66]) {
+  const flame = new THREE.Mesh(
+    new THREE.ConeGeometry(0.42, 3.4, 12),
+    new THREE.MeshBasicMaterial({ color: 0x00c8ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }),
+  );
+  flame.rotation.x = -Math.PI / 2;
+  flame.position.set(sx, 0.42, -4.1);
+  playerCar.group.add(flame);
+  boostFlames.push(flame);
+  const core = new THREE.Mesh(
+    new THREE.ConeGeometry(0.22, 2.2, 10),
+    new THREE.MeshBasicMaterial({ color: 0xfff3b0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }),
+  );
+  core.rotation.x = -Math.PI / 2;
+  core.position.set(sx, 0.42, -3.6);
+  playerCar.group.add(core);
+  boostFlames.push(core);
+}
+
 // ---- state ---------------------------------------------------------------
 const player = {
   pos: new THREE.Vector3(16, 0, 54),
@@ -68,8 +89,10 @@ let driving = false;
 let started = false;
 let coins = 0;
 let elapsed = 0;
-let clockMinutes = 17 * 60 + 42;
+let clockMinutes = 16 * 60 + 20;
 let mapOpen = false;
+let paused = false;
+let won = false;
 let helpOpen = false;
 
 const cam = { yaw: Math.PI, pitch: 0.26, dist: 13.5, pos: new THREE.Vector3(16, 8, 70), look: new THREE.Vector3() };
@@ -267,13 +290,13 @@ function updateCamera(dt, speed) {
   lookGoal.set(focus.x, focus.y + 2.4, focus.z);
   cam.look.lerp(lookGoal, 1 - Math.exp(-dt * 7));
   camera.lookAt(cam.look);
-  const targetFov = 56 + (driving ? Math.min(11, Math.abs(car.speed) * 0.36) : 0);
+  const targetFov = 62 + (driving ? Math.min(14, Math.abs(car.speed) * 0.45) : 0);
   if (Math.abs(camera.fov - targetFov) > 0.05) {
     camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 2.4);
     camera.updateProjectionMatrix();
   }
   // keep the shadow frustum centred on the action
-  sun.position.set(focus.x - 330, 150, focus.z + 140);
+  sun.position.set(focus.x - 280, 340, focus.z + 180);
   sun.target.position.copy(focus);
 }
 
@@ -290,33 +313,85 @@ function begin() {
 }
 document.getElementById('start').addEventListener('click', begin);
 
+// pause / victory / restart / touch: the full game loop UI
+function setPaused(value) {
+  paused = value;
+  document.getElementById('pause').style.display = paused ? 'flex' : 'none';
+}
+document.getElementById('pausebtn').addEventListener('click', () => { if (started) setPaused(!paused); });
+document.getElementById('resume').addEventListener('click', () => setPaused(false));
+document.getElementById('restart').addEventListener('click', () => location.reload());
+document.getElementById('again').addEventListener('click', () => location.reload());
+document.getElementById('sound').addEventListener('click', () => hud.toast(audio.toggleMute() ? 'Sound off' : 'Sound on', elapsed));
+window.addEventListener('keydown', (e) => {
+  if ((e.code === 'KeyP' || e.code === 'Escape') && started && !won) setPaused(!paused);
+});
+for (const btn of document.querySelectorAll('#touch button')) {
+  const code = btn.dataset.key;
+  btn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (!started) begin();
+    if (code === 'KeyE') toggleCar(); else keys.add(code);
+  });
+  const release = () => keys.delete(code);
+  btn.addEventListener('pointerup', release);
+  btn.addEventListener('pointerleave', release);
+  btn.addEventListener('pointercancel', release);
+}
+
+
 function poseShot(name) {
   started = true;
   elapsed = 125;
   coins = 85;
+  // pack the festival avenue with rival cars and crowds for every shot,
+  // exactly the density the player drives through in the real game
+  const rivalSpots = [
+    [30, 56.4, Math.PI / 2], [42, 63.6, Math.PI / 2], [74, 56.4, Math.PI / 2],
+    [86, 63.6, -Math.PI / 2], [6, 63.6, -Math.PI / 2], [-18, 56.4, Math.PI / 2],
+    [63.6, 30, 0], [56.4, 86, Math.PI], [63.6, -6, 0], [56.4, -42, Math.PI],
+    [102, 56.4, Math.PI / 2], [-42, 63.6, -Math.PI / 2], [63.6, 102, 0],
+    [18, 56.4, Math.PI / 2], [56.4, 18, Math.PI], [-66, 56.4, Math.PI / 2],
+  ];
+  traffic.cars.forEach((rival, i) => {
+    const spot = rivalSpots[i % rivalSpots.length];
+    rival.group.position.set(spot[0] + (i >= rivalSpots.length ? 7 : 0), 0, spot[1]);
+    rival.group.rotation.y = spot[2];
+  });
+  pedestrians.people.forEach((walker, i) => {
+    const along = -120 + (i * 29) % 240;
+    const onAvenue = i % 3 !== 2;
+    const x = onAvenue ? along : 60 + (i % 2 ? 10.6 : -10.6);
+    const z = onAvenue ? 60 + (i % 2 ? 10.6 : -10.6) : along;
+    walker.person.group.position.set(x, 0, z);
+    walker.person.group.rotation.y = (i * 1.7) % (Math.PI * 2);
+    walker.person.animate(0.016, 2.4);
+  });
   if (name === 'cover') {
     started = false;
-    player.pos.set(51, 0, 67); player.heading = -2.25;
-    car.pos.set(57.5, 0, 71); car.heading = -2.2;
-    cam.yaw = 0.72; cam.pitch = 0.19; cam.dist = 20;
+    player.pos.set(33, 0, 51.5); player.heading = Math.PI / 2;
+    car.pos.set(39, 0, 56.4); car.heading = Math.PI / 2;
+    cam.yaw = -1.42; cam.pitch = 0.17; cam.dist = 23;
   } else if (name === 'drive') {
     document.getElementById('title').style.display = 'none';
     driving = true; courier.group.visible = false;
-    car.pos.set(130, 0, -30.2); car.heading = Math.PI / 2; car.speed = 16.5;
+    car.pos.set(30, 0, 56.4); car.heading = Math.PI / 2; car.speed = 27.5;
     player.pos.copy(car.pos);
-    cam.yaw = -1.24; cam.pitch = 0.23; cam.dist = 16.5;
+    cam.yaw = -1.38; cam.pitch = 0.15; cam.dist = 15.5;
   } else if (name === 'map') {
     document.getElementById('title').style.display = 'none';
-    player.pos.set(-22, 0, -72); player.heading = Math.PI + 0.3;
-    car.pos.set(-14, 0, -66); car.heading = Math.PI + 0.2;
-    cam.yaw = Math.PI + 0.45; cam.pitch = 0.3; cam.dist = 19;
+    driving = true; courier.group.visible = false;
+    car.pos.set(44, 0, 56.4); car.heading = Math.PI / 2; car.speed = 18;
+    player.pos.copy(car.pos);
+    cam.yaw = -1.25; cam.pitch = 0.22; cam.dist = 17;
     mapOpen = true;
     document.getElementById('fullmap').style.display = 'flex';
   } else if (name === 'lighthouse') {
     document.getElementById('title').style.display = 'none';
-    player.pos.set(120, heightAt(120, 128), 128); player.heading = 0.82;
-    car.pos.set(112, heightAt(112, 136), 136); car.heading = 0.82;
-    cam.yaw = -2.32; cam.pitch = 0.1; cam.dist = 37;
+    driving = true; courier.group.visible = false;
+    car.pos.set(120, heightAt(120, 140), 140); car.heading = 0.82; car.speed = 21;
+    player.pos.copy(car.pos);
+    cam.yaw = -2.32; cam.pitch = 0.13; cam.dist = 26;
   }
   courier.group.position.copy(player.pos);
   courier.group.rotation.y = player.heading;
@@ -347,8 +422,8 @@ function frame(now) {
   const dt = THREE.MathUtils.clamp((now - last) / 1000, 0, 0.05);
   last = now;
   const t = now / 1000;
-  if (started && !shot) elapsed += dt;
-  clockMinutes = 17 * 60 + 42 + elapsed / 2.5;
+  if (started && !shot && !paused && !won) elapsed += dt;
+  clockMinutes = 16 * 60 + 20 + elapsed / 2.5;
 
   // adaptive resolution: trade pixels before ever trading smoothness
   fpsFrames += 1; fpsTime += dt;
@@ -359,15 +434,19 @@ function frame(now) {
   }
 
   let speed = 0;
-  if (started && !mapOpen && !shot) speed = driving ? updateDriving(dt) : updateOnFoot(dt);
+  if (started && !mapOpen && !shot && !paused && !won) speed = driving ? updateDriving(dt) : updateOnFoot(dt);
   else if (shot && driving) speed = Math.abs(car.speed);
   else if (!started) courier.animate(dt, 0);
   placeCar(dt);
   const dusk = THREE.MathUtils.clamp((clockMinutes - (17 * 60 + 50)) / 55, 0, 1);
   headlight.intensity = driving || shot ? 90 + dusk * 160 : 0;
   beamCone.material.opacity = driving || shot ? 0.05 + dusk * 0.07 : 0;
-  pedestrians.update(dt);
-  traffic.update(dt);
+  const boost = driving || shot ? THREE.MathUtils.clamp((Math.abs(car.speed) - 9) / 20, 0, 1) : 0;
+  boostFlames.forEach((flame, i) => {
+    flame.material.opacity = boost * (i % 2 ? 0.95 : 0.75);
+    flame.scale.set(1, 0.6 + boost * 1.15 + Math.sin(t * 31 + i * 2) * 0.12, 1);
+  });
+  if (!shot) { pedestrians.update(dt); traffic.update(dt); }
   for (const fn of animated) fn(t);
 
   const focusPos = driving ? car.pos : player.pos;
@@ -379,10 +458,15 @@ function frame(now) {
     audio.chime('delivered');
     hud.toast(`Delivered! +${reward} shells 🪙`, elapsed);
   }
-  if (event === 'finished') {
+  if (event === 'finished' && !won) {
     coins += 60;
+    won = true;
     audio.chime('delivered');
-    hud.toast('All six delivered before dark — Senja Bay is yours 🌅', elapsed);
+    const mins = Math.floor(elapsed / 60);
+    const secs = String(Math.floor(elapsed % 60)).padStart(2, '0');
+    document.getElementById('victory-score').textContent =
+      `All six parcels delivered! Score ${coins} shells · Time ${mins}:${secs} · ${missions.shellsLeft()} golden shells still hidden`;
+    document.getElementById('victory').style.display = 'flex';
   }
   if (started && missions.collectShell(focusPos)) {
     coins += 5;
@@ -392,7 +476,7 @@ function frame(now) {
 
   const goal = missions.target();
   const metres = goal ? Math.hypot(goal.x - focusPos.x, goal.z - focusPos.z) : 0;
-  hud.setMission(missions.brief(), goal ? goal.name : null, metres);
+  hud.setMission(missions.brief(), goal ? goal.name : null, metres, missions.index);
   const hh = Math.floor(clockMinutes / 60) % 24;
   const mm = Math.floor(clockMinutes % 60);
   hud.setStats(coins, `${hh}:${String(mm).padStart(2, '0')}`,

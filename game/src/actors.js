@@ -272,6 +272,34 @@ export function makeCar(color, { taxi = false } = {}) {
     sign.position.set(0, 2.05, -0.18);
     g.add(sign);
   }
+  // festival racing kit: twin centre stripes, big rear wing, neon
+  // underglow and a white roof roundel, kart-style and readable at speed
+  for (const sx of [-0.34, 0.34]) {
+    const stripeTop = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.05, 4.9), std(0xffffff, { roughness: 0.35 }));
+    stripeTop.position.set(sx, 1.06, 0.35);
+    g.add(stripeTop);
+    const stripeRoof = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.05, 1.95), std(0xffffff, { roughness: 0.35 }));
+    stripeRoof.position.set(sx, 1.83, -0.24);
+    g.add(stripeRoof);
+  }
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.12, 0.72), paint);
+  wing.position.set(0, 1.62, -2.55); wing.rotation.x = 0.22; wing.castShadow = true;
+  g.add(wing);
+  for (const sx of [-0.85, 0.85]) {
+    const strut = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.62, 0.3), std(0x14141c, { roughness: 0.6 }));
+    strut.position.set(sx, 1.3, -2.5);
+    g.add(strut);
+    const endplate = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.55, 0.8), std(0xffd23f, { roughness: 0.45 }));
+    endplate.position.set(sx * 1.47, 1.62, -2.55);
+    g.add(endplate);
+  }
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 5.8),
+    new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false }));
+  glow.rotation.x = -Math.PI / 2; glow.position.y = 0.06;
+  g.add(glow);
+  const roundel = new THREE.Mesh(new THREE.CircleGeometry(0.52, 20), std(0xffffff, { roughness: 0.4 }));
+  roundel.rotation.x = -Math.PI / 2; roundel.position.set(0, 1.845, -0.24);
+  g.add(roundel);
   const wheels = [];
   const tyre = std(0x17191d, { roughness: 0.96 });
   const hub = std(0xd8dce2, { metalness: 0.85, roughness: 0.24, envMapIntensity: 1.4 });
@@ -310,16 +338,18 @@ export function makeCar(color, { taxi = false } = {}) {
 }
 
 const NPC_LOOKS = [
-  { shirt: 0xd95f43, trousers: 0x33506e, skin: 0xc98a5e, cap: 0xf2ead8 },
-  { shirt: 0x2e8b7a, trousers: 0x5a4632, skin: 0x8a5a3a, cap: null },
-  { shirt: 0xe0a33e, trousers: 0x4a4a6e, skin: 0xe0aa7a, cap: 0xc94f43 },
-  { shirt: 0x7a4a8b, trousers: 0x2e3440, skin: 0xa86a44, cap: null },
-  { shirt: 0x4a6fa5, trousers: 0xd8cfb8, skin: 0xc98a5e, cap: 0x2e8b7a },
-  { shirt: 0xf0ead8, trousers: 0x7a3a3a, skin: 0x6e4630, cap: 0xe0a33e },
+  { shirt: 0xff1744, trousers: 0x1a237e, skin: 0xc98a5e, cap: 0xffd23f },
+  { shirt: 0x00bfa5, trousers: 0xff6a00, skin: 0x8a5a3a, cap: null },
+  { shirt: 0xffd23f, trousers: 0x7a4aeb, skin: 0xe0aa7a, cap: 0xff1744 },
+  { shirt: 0x7a4aeb, trousers: 0x00e5ff, skin: 0xa86a44, cap: null },
+  { shirt: 0x00b0ff, trousers: 0xffffff, skin: 0xc98a5e, cap: 0x2ee66b },
+  { shirt: 0xff2e88, trousers: 0x1a237e, skin: 0x6e4630, cap: 0xffd23f },
+  { shirt: 0x2ee66b, trousers: 0xff1744, skin: 0xe0aa7a, cap: null },
+  { shirt: 0xff6a00, trousers: 0x00b0ff, skin: 0x8a5a3a, cap: 0xffffff },
 ];
 
 // Neighbours strolling the pavements, turning at corners, in no hurry.
-export function makePedestrians(scene, count = 16) {
+export function makePedestrians(scene, count = 44) {
   const people = [];
   for (let i = 0; i < count; i++) {
     const person = makePerson(NPC_LOOKS[i % NPC_LOOKS.length]);
@@ -355,11 +385,11 @@ export function makePedestrians(scene, count = 16) {
 
 // Traffic: cars loop rectangular blocks on the correct side of the road,
 // slowing near junctions so the city feels driven, not railed.
-export function makeTraffic(scene, count = 9) {
-  const colors = [0xc94f43, 0x2e7a8b, 0xe8e2d4, 0x4a6fa5, 0x7ab648, 0xe0a33e, 0x9a5fc0, 0x546a84, 0xd97b3f];
+export function makeTraffic(scene, count = 24) {
+  const colors = [0xff1744, 0x00b0ff, 0xffd23f, 0x2ee66b, 0xff2e88, 0x7a4aeb, 0xff6a00, 0x00e5ff, 0xaeea00, 0xff5252, 0x651fff, 0x00bfa5];
   const cars = [];
   for (let i = 0; i < count; i++) {
-    const { group, wheels } = makeCar(colors[i % colors.length], { taxi: i === 3 });
+    const { group, wheels } = makeCar(colors[i % colors.length], { taxi: i % 7 === 3 });
     scene.add(group);
     // a rectangle around one city block
     const bx = ROADS_X[i % 3], bz = ROADS_Z[i % 4];
@@ -367,7 +397,7 @@ export function makeTraffic(scene, count = 9) {
       [bx + 3.6, bz + 3.6], [bx + 56.4, bz + 3.6],
       [bx + 56.4, bz + 56.4], [bx + 3.6, bz + 56.4],
     ];
-    cars.push({ group, wheels, loop, seg: i % 4, t: (i * 0.37) % 1, speed: 8.5 + (i % 4) * 1.6 });
+    cars.push({ group, wheels, loop, seg: i % 4, t: (i * 0.37) % 1, speed: 9.5 + (i % 5) * 1.9 });
   }
   function update(dt) {
     for (const car of cars) {
