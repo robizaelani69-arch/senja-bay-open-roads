@@ -9,16 +9,18 @@ import { makeHud } from './hud.js';
 import { makeAudio } from './audio.js';
 
 const canvas = document.getElementById('scene');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.14;
-let pixelRatio = Math.min(window.devicePixelRatio || 1, 1.75);
+renderer.toneMappingExposure = 1.08;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+let pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
 renderer.setPixelRatio(pixelRatio);
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(56, 1, 0.1, 2400);
+scene.userData.renderer = renderer;
+const camera = new THREE.PerspectiveCamera(54, 1, 0.1, 2600);
 
 const { colliders, animated, sun } = buildWorld(scene);
 const pedestrians = makePedestrians(scene);
@@ -31,6 +33,22 @@ const courier = makePerson({ shirt: 0xe07b39, trousers: 0x33506e, skin: 0xc98a5e
 scene.add(courier.group);
 const playerCar = makeCar(0xe8762e);
 scene.add(playerCar.group);
+// dusk headlights: one real spotlight plus a visible beam cone
+const headlight = new THREE.SpotLight(0xffd9a0, 0, 46, 0.62, 0.55, 1.4);
+headlight.position.set(0, 0.85, 2.7);
+playerCar.group.add(headlight);
+headlight.target.position.set(0, 0.1, 30);
+playerCar.group.add(headlight.target);
+const beamCone = new THREE.Mesh(
+  new THREE.ConeGeometry(3.4, 17, 18, 1, true),
+  new THREE.MeshBasicMaterial({
+    color: 0xffd9a0, transparent: true, opacity: 0,
+    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+  }),
+);
+beamCone.rotation.x = -Math.PI / 2 - 0.045;
+beamCone.position.set(0, 0.8, 11);
+playerCar.group.add(beamCone);
 
 // ---- state ---------------------------------------------------------------
 const player = {
@@ -54,7 +72,7 @@ let clockMinutes = 17 * 60 + 42;
 let mapOpen = false;
 let helpOpen = false;
 
-const cam = { yaw: Math.PI, pitch: 0.34, dist: 15, pos: new THREE.Vector3(16, 9, 74), look: new THREE.Vector3() };
+const cam = { yaw: Math.PI, pitch: 0.26, dist: 13.5, pos: new THREE.Vector3(16, 8, 70), look: new THREE.Vector3() };
 
 // ---- input ---------------------------------------------------------------
 const keys = new Set();
@@ -345,6 +363,9 @@ function frame(now) {
   else if (shot && driving) speed = Math.abs(car.speed);
   else if (!started) courier.animate(dt, 0);
   placeCar(dt);
+  const dusk = THREE.MathUtils.clamp((clockMinutes - (17 * 60 + 50)) / 55, 0, 1);
+  headlight.intensity = driving || shot ? 90 + dusk * 160 : 0;
+  beamCone.material.opacity = driving || shot ? 0.05 + dusk * 0.07 : 0;
   pedestrians.update(dt);
   traffic.update(dt);
   for (const fn of animated) fn(t);

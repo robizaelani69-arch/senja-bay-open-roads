@@ -21,21 +21,66 @@ export function makePerson({ shirt, trousers, skin, cap, backpack = false }) {
   const hips = new THREE.Group();
   hips.position.y = 0.98;
   g.add(hips);
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 0.52, 4, 10), std(shirt));
-  torso.position.y = 0.42;
-  torso.scale.z = 0.78;
+  // woven shirt fabric: fine stripes and stitching painted on canvas
+  const shirtTex = (() => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#' + shirt.toString(16).padStart(6, '0');
+    ctx.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 128; i += 4) {
+      ctx.fillStyle = i % 8 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.09)';
+      ctx.fillRect(i, 0, 2, 128);
+    }
+    for (let i = 0; i < 1600; i++) {
+      ctx.fillStyle = `rgba(0,0,0,${Math.random() * 0.08})`;
+      ctx.fillRect(Math.random() * 128, Math.random() * 128, 1.6, 1.6);
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    return t;
+  })();
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.31, 0.56, 5, 12),
+    new THREE.MeshStandardMaterial({ map: shirtTex, bumpMap: shirtTex, bumpScale: 0.15, roughness: 0.92 }));
+  torso.position.y = 0.44;
+  torso.scale.set(1.08, 1, 0.74);
   torso.castShadow = true;
   hips.add(torso);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.22, 8), std(skin, { roughness: 0.65 }));
+  neck.position.y = 0.92;
+  hips.add(neck);
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.05, 6, 14), std(shirt, { roughness: 0.9 }));
+  collar.position.y = 0.86;
+  collar.rotation.x = Math.PI / 2;
+  hips.add(collar);
   const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.37, 0.18, 10), std(0x4a3626));
   belt.position.y = 0.02;
   hips.add(belt);
   const head = new THREE.Group();
   head.position.y = 1.02;
-  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.31, 14, 12), std(skin, { roughness: 0.65 }));
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.27, 18, 14), std(skin, { roughness: 0.58 }));
+  skull.scale.set(0.92, 1.08, 0.98);
   skull.castShadow = true;
   head.add(skull);
-  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.325, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.52), std(0x2e2018));
-  hair.position.y = 0.035;
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.13, 7), std(skin, { roughness: 0.6 }));
+  nose.position.set(0, -0.02, 0.27);
+  nose.rotation.x = Math.PI / 2 + 0.25;
+  head.add(nose);
+  for (const sx of [-1, 1]) {
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 6), std(skin, { roughness: 0.62 }));
+    ear.position.set(sx * 0.25, 0, 0);
+    ear.scale.set(0.45, 1, 0.7);
+    head.add(ear);
+    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.025, 0.03), std(0x2e2018));
+    brow.position.set(sx * 0.1, 0.11, 0.245);
+    brow.rotation.z = sx * -0.12;
+    head.add(brow);
+  }
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.285, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.54),
+    std(0x2e2018, { roughness: 0.82 }));
+  hair.position.set(0, 0.045, -0.02);
+  hair.scale.set(0.95, 1.05, 1);
   head.add(hair);
   if (cap) {
     const crown = new THREE.Mesh(new THREE.SphereGeometry(0.34, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.46), std(cap));
@@ -48,11 +93,11 @@ export function makePerson({ shirt, trousers, skin, cap, backpack = false }) {
   }
   for (const sx of [-1, 1]) {
     const eye = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 6), std(0x201812));
-    eye.position.set(sx * 0.11, 0.02, 0.29);
+    eye.position.set(sx * 0.1, 0.03, 0.25);
     head.add(eye);
   }
   const smile = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.018, 5, 10, Math.PI), std(0x8a4a3a));
-  smile.position.set(0, -0.09, 0.29);
+  smile.position.set(0, -0.12, 0.245);
   smile.rotation.z = Math.PI;
   head.add(smile);
   hips.add(head);
@@ -110,24 +155,94 @@ export function makePerson({ shirt, trousers, skin, cap, backpack = false }) {
 // headlights that glow as the evening comes on.
 export function makeCar(color, { taxi = false } = {}) {
   const g = new THREE.Group();
-  const paint = std(color, { roughness: 0.32, metalness: 0.35 });
-  const body = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.72, 4.5), paint);
-  body.position.y = 0.68;
+  // clearcoat paint over a metallic base: sky and sunset slide across it
+  const paint = new THREE.MeshPhysicalMaterial({
+    color, roughness: 0.34, metalness: 0.25,
+    clearcoat: 1, clearcoatRoughness: 0.12, envMapIntensity: 1.35,
+  });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(2.08, 0.66, 4.5), paint);
+  body.position.y = 0.7;
   body.castShadow = true;
   g.add(body);
-  const nose = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.5, 0.9), paint);
-  nose.position.set(0, 0.55, 2.45);
-  nose.rotation.x = 0.16;
+  // shoulder crease and lower sill give the flanks a pressed-metal read
+  for (const sx of [-1, 1]) {
+    const crease = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.09, 4.2),
+      new THREE.MeshPhysicalMaterial({ color, roughness: 0.25, metalness: 0.3, clearcoat: 1, envMapIntensity: 1.6 }));
+    crease.position.set(sx * 1.05, 0.92, 0);
+    g.add(crease);
+    const sill = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.2, 3.1), std(0x24282e, { roughness: 0.8 }));
+    sill.position.set(sx * 1.04, 0.38, 0);
+    g.add(sill);
+    // door shut-lines and handles
+    for (const dz of [0.72, -0.78]) {
+      const seam = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.62, 0.045), std(0x1c1e22, { roughness: 0.9 }));
+      seam.position.set(sx * 1.05, 0.72, dz);
+      g.add(seam);
+      const handle = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.07, 0.34),
+        std(0xd8dce2, { metalness: 0.8, roughness: 0.25 }));
+      handle.position.set(sx * 1.06, 0.94, dz - 0.42);
+      g.add(handle);
+    }
+    // wheel-arch trims
+    for (const wz of [1.55, -1.55]) {
+      const arch = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.09, 6, 14, Math.PI), std(0x24282e, { roughness: 0.85 }));
+      arch.position.set(sx * 1.02, 0.46, wz);
+      arch.rotation.y = Math.PI / 2;
+      g.add(arch);
+    }
+  }
+  const nose = new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.46, 0.95), paint);
+  nose.position.set(0, 0.58, 2.42);
+  nose.rotation.x = 0.17;
   nose.castShadow = true;
   g.add(nose);
-  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.78, 2.3),
-    std(0x2b435f, { roughness: 0.14, metalness: 0.55 }));
-  cabin.position.set(0, 1.36, -0.18);
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.52, 0.5), paint);
+  tail.position.set(0, 0.76, -2.32);
+  tail.rotation.x = -0.1;
+  g.add(tail);
+  // glasshouse: raked windscreen, tinted glass reflecting the sky
+  const glass = new THREE.MeshPhysicalMaterial({
+    color: 0x1d3049, roughness: 0.06, metalness: 0.1,
+    clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 2.0,
+  });
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.72, 2.15), glass);
+  cabin.position.set(0, 1.34, -0.22);
   cabin.castShadow = true;
   g.add(cabin);
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.12, 2.1), paint);
-  roof.position.set(0, 1.8, -0.18);
+  const windscreen = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.85, 0.08), glass);
+  windscreen.position.set(0, 1.3, 0.98);
+  windscreen.rotation.x = -0.52;
+  g.add(windscreen);
+  const rearGlass = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.8, 0.08), glass);
+  rearGlass.position.set(0, 1.32, -1.42);
+  rearGlass.rotation.x = 0.46;
+  g.add(rearGlass);
+  for (const sx of [-1, 1]) {
+    const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.74, 0.12), paint);
+    pillar.position.set(sx * 0.9, 1.34, -0.22);
+    g.add(pillar);
+  }
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.11, 1.95), paint);
+  roof.position.set(0, 1.75, -0.24);
+  roof.castShadow = true;
   g.add(roof);
+  // bumpers, exhaust and a small rear spoiler
+  const bumperMat = std(0x2c3038, { roughness: 0.7 });
+  const bumperF = new THREE.Mesh(new THREE.BoxGeometry(2.06, 0.3, 0.34), bumperMat);
+  bumperF.position.set(0, 0.36, 2.72);
+  g.add(bumperF);
+  const bumperR = bumperF.clone();
+  bumperR.position.z = -2.52;
+  g.add(bumperR);
+  const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.4, 9),
+    std(0xb9bec6, { metalness: 0.85, roughness: 0.3 }));
+  exhaust.rotation.x = Math.PI / 2;
+  exhaust.position.set(0.66, 0.3, -2.62);
+  g.add(exhaust);
+  const spoiler = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.09, 0.44), paint);
+  spoiler.position.set(0, 1.18, -2.42);
+  spoiler.rotation.x = 0.14;
+  g.add(spoiler);
   for (const sx of [-1, 1]) {
     const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.2, 0.12), paint);
     mirror.position.set(sx * 1.14, 1.32, 0.78);
@@ -158,18 +273,36 @@ export function makeCar(color, { taxi = false } = {}) {
     g.add(sign);
   }
   const wheels = [];
-  const tyre = std(0x1e2126, { roughness: 0.95 });
-  const hub = std(0xd8dce2, { metalness: 0.7, roughness: 0.3 });
+  const tyre = std(0x17191d, { roughness: 0.96 });
+  const hub = std(0xd8dce2, { metalness: 0.85, roughness: 0.24, envMapIntensity: 1.4 });
   for (const [wx, wz] of [[-1.02, 1.55], [1.02, 1.55], [-1.02, -1.55], [1.02, -1.55]]) {
     const wheel = new THREE.Group();
-    const tyreMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.34, 16), tyre);
+    const tyreMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.36, 22), tyre);
     tyreMesh.rotation.z = Math.PI / 2;
     tyreMesh.castShadow = true;
     wheel.add(tyreMesh);
-    const hubMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.37, 10), hub);
-    hubMesh.rotation.z = Math.PI / 2;
-    wheel.add(hubMesh);
-    wheel.position.set(wx, 0.42, wz);
+    // tread blocks around the circumference
+    for (let i = 0; i < 14; i++) {
+      const a = i / 14 * Math.PI * 2;
+      const block = new THREE.Mesh(new THREE.BoxGeometry(0.37, 0.07, 0.16), tyre);
+      block.position.set(0, Math.cos(a) * 0.44, Math.sin(a) * 0.44);
+      block.rotation.x = -a;
+      wheel.add(block);
+    }
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.38, 18), hub);
+    rim.rotation.z = Math.PI / 2;
+    wheel.add(rim);
+    for (let i = 0; i < 5; i++) {
+      const a = i / 5 * Math.PI * 2;
+      const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.42, 0.11), hub);
+      spoke.position.set(0, Math.cos(a) * 0.13, Math.sin(a) * 0.13);
+      spoke.rotation.x = -a + Math.PI / 2;
+      wheel.add(spoke);
+    }
+    const capHub = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.42, 10), std(0x8a9098, { metalness: 0.8, roughness: 0.3 }));
+    capHub.rotation.z = Math.PI / 2;
+    wheel.add(capHub);
+    wheel.position.set(wx, 0.44, wz);
     g.add(wheel);
     wheels.push(wheel);
   }
