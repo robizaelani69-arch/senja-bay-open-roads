@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Senja Bay — Open Roads</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#1b2a4a;font-family:Georgia,'Times New Roman',serif}
+  #scene{position:fixed;inset:0;display:block}
+  .panel{position:fixed;color:#fff8ec;background:rgba(24,20,38,.62);border:1px solid rgba(255,214,150,.45);
+    border-radius:14px;padding:10px 14px;backdrop-filter:blur(6px);box-shadow:0 8px 28px rgba(0,0,0,.35)}
+  #mission{top:16px;left:16px;max-width:340px}
+  #mission h2{margin:0 0 4px;font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:#ffd696}
+  #mission p{margin:0;font-size:17px;line-height:1.35}
+  #mission .dist{margin-top:5px;font-size:14px;color:#bfe3ff}
+  #stats{top:16px;right:16px;text-align:right;font-size:17px;line-height:1.5}
+  #stats b{color:#ffd696;font-size:20px}
+  #mapwrap{left:16px;bottom:16px;padding:8px}
+  #minimap{display:block;border-radius:10px}
+  #maplabel{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#ffd696;text-align:center;margin-top:5px}
+  #speed{right:16px;bottom:16px;text-align:right;display:none}
+  #speed b{font-size:34px;color:#ffd696}
+  #prompt{left:50%;bottom:96px;transform:translateX(-50%);font-size:17px;display:none;white-space:nowrap}
+  #toast{left:50%;top:86px;transform:translateX(-50%);font-size:20px;display:none;color:#ffe9bd;white-space:nowrap}
+  #title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+    padding-bottom:7vh;background:linear-gradient(to top,rgba(20,14,34,.78),rgba(20,14,34,0) 55%);color:#fff8ec;text-align:center}
+  #title h1{margin:0;font-size:64px;letter-spacing:.04em;text-shadow:0 4px 30px rgba(0,0,0,.6)}
+  #title h1 span{color:#ffb45e}
+  #title p{margin:8px 0 18px;font-size:19px;max-width:640px;line-height:1.45}
+  #start{font:inherit;font-size:20px;padding:12px 38px;border-radius:999px;border:1px solid #ffd696;
+    background:rgba(255,140,60,.85);color:#fff;cursor:pointer}
+  #start:hover{background:rgba(255,156,84,.95)}
+  #controls{margin-top:14px;font-size:14px;color:#e8ddc8;line-height:1.6}
+  #fullmap{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(16,14,30,.72)}
+  #fullmap canvas{border-radius:16px;border:2px solid rgba(255,214,150,.6);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  #help{right:16px;top:118px;font-size:13px;line-height:1.65;display:none}
+  .key{background:rgba(255,255,255,.16);border-radius:5px;padding:0 6px;font-family:monospace}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="Senja Bay open world game"></canvas>
+
+<div id="mission" class="panel">
+  <h2 id="mission-kicker">Delivery 1 of 6</h2>
+  <p id="mission-text">Pick up the parcel at Pasar Senja market.</p>
+  <div class="dist" id="mission-dist"></div>
+</div>
+
+<div id="stats" class="panel">
+  <div>🪙 <b id="coins">0</b> shells</div>
+  <div>⏱ <span id="clock">17:42</span> · <span id="timer">0:00</span></div>
+</div>
+
+<div id="mapwrap" class="panel">
+  <canvas id="minimap" width="196" height="196"></canvas>
+  <div id="maplabel">Senja Bay · M for map</div>
+</div>
+
+<div id="speed" class="panel"><b id="speed-num">0</b> km/h<div id="gear">drive · E to step out</div></div>
+<div id="prompt" class="panel"></div>
+<div id="toast" class="panel"></div>
+
+<div id="help" class="panel">
+  <span class="key">W A S D</span> move / drive<br>
+  <span class="key">Mouse</span> drag to look · wheel zoom<br>
+  <span class="key">Shift</span> run · <span class="key">Space</span> jump / handbrake<br>
+  <span class="key">E</span> enter / leave car<br>
+  <span class="key">M</span> map · <span class="key">H</span> help · <span class="key">R</span> reset
+</div>
+
+<div id="fullmap"><canvas id="bigmap" width="640" height="640"></canvas></div>
+
+<div id="title">
+  <h1>SENJA <span>BAY</span></h1>
+  <p>One golden hour, one small coastal city, six parcels to deliver before the
+     lighthouse lamp takes over from the sun. Cross it on foot or take the little
+     orange car — every road, beach and landmark is yours.</p>
+  <button id="start">Start delivering</button>
+  <div id="controls">WASD move · mouse drag look · E enter car · Shift run · M map</div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
