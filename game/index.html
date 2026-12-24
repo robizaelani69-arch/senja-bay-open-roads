@@ -5,22 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Senja Bay — Open Roads</title>
 <style>
-  html,body{margin:0;height:100%;overflow:hidden;background:#1b2a4a;font-family:'Arial Black',Arial,Helvetica,sans-serif}
+  html,body{margin:0;height:100%;overflow:hidden;background:#19a7e8;font-family:'Arial Black',Arial,Helvetica,sans-serif}
   #scene{position:fixed;inset:0;display:block}
   /* cinematic grade: warm vignette, gentle top glow, fine film grain */
   #grade{position:fixed;inset:0;pointer-events:none;z-index:3;
-    background:
-      radial-gradient(ellipse at 50% 42%, rgba(0,0,0,0) 52%, rgba(24,12,20,.38) 100%),
-      linear-gradient(to bottom, rgba(255,170,90,.10), rgba(0,0,0,0) 26%, rgba(0,0,0,0) 78%, rgba(20,10,24,.22));
-    mix-blend-mode:multiply}
-  #grain{position:fixed;inset:-40px;pointer-events:none;z-index:4;opacity:.05;
+    background:linear-gradient(to bottom, rgba(255,255,255,.06), rgba(0,0,0,0) 30%)}
+  #grain{display:none;
     background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.85'/%3E%3C/svg%3E");
     animation:grain 0.9s steps(3) infinite}
   @keyframes grain{0%{transform:translate(0,0)}33%{transform:translate(-14px,9px)}66%{transform:translate(11px,-13px)}100%{transform:translate(0,0)}}
   .panel{z-index:5} #title{z-index:6} #fullmap{z-index:7}
   .panel{position:fixed;color:#fff;background:linear-gradient(135deg,rgba(16,18,54,.88),rgba(88,20,72,.82));border:3px solid #ffd23f;border-radius:16px;padding:10px 16px;box-shadow:0 10px 0 rgba(0,0,0,.35),0 14px 34px rgba(0,0,0,.45);text-shadow:2px 2px 0 rgba(0,0,0,.45)}
   #mission{top:14px;left:14px;max-width:430px;border-color:#ff7a1a}
-  #mission h2{margin:0 0 4px;font-size:21px;letter-spacing:.06em;text-transform:uppercase;color:#ffd23f}
+  #mission h2{margin:0 0 4px;font-size:26px;letter-spacing:.06em;text-transform:uppercase;color:#ffd23f}
   #pips{display:flex;gap:6px;margin:7px 0}
   #pips i{width:34px;height:14px;border-radius:7px;background:rgba(255,255,255,.25);border:2px solid #fff}
   #pips i.done{background:#2ee66b}#pips i.now{background:#ff7a1a;box-shadow:0 0 14px #ffb45e}
@@ -34,12 +31,12 @@
   #speed{right:14px;bottom:14px;text-align:right;display:none;min-width:210px;border-color:#ff2e88}
   #speedbar{height:14px;background:rgba(255,255,255,.25);border-radius:8px;overflow:hidden;margin-top:5px}
   #speedfill{height:100%;width:0;background:linear-gradient(90deg,#2ee66b,#ffd23f,#ff2e2e)}
-  #speed b{font-size:58px;color:#ffd23f;line-height:1}
+  #speed b{font-size:76px;color:#ffd23f;line-height:1}
   #prompt{left:50%;bottom:92px;transform:translateX(-50%);font-size:22px;display:none;white-space:nowrap;background:#ff7a1a}
   #toast{left:50%;top:92px;transform:translateX(-50%);font-size:26px;display:none;color:#ffd23f;white-space:nowrap}
   #title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
-    padding-bottom:7vh;background:linear-gradient(to top,rgba(20,14,34,.78),rgba(20,14,34,0) 55%);color:#fff8ec;text-align:center}
-  #title h1{margin:0;font-size:82px;color:#fff;-webkit-text-stroke:3px #1b1440;letter-spacing:.04em;text-shadow:0 4px 30px rgba(0,0,0,.6)}
+    padding-bottom:7vh;background:linear-gradient(to top,rgba(20,10,60,.72),rgba(20,10,60,0) 52%);color:#fff8ec;text-align:center}
+  #title h1{margin:0;font-size:96px;color:#fff;-webkit-text-stroke:3px #1b1440;letter-spacing:.04em;text-shadow:0 4px 30px rgba(0,0,0,.6)}
   #title h1 span{color:#ffb45e}
   #title p{margin:8px 0 18px;font-size:19px;max-width:640px;line-height:1.45}
   #start{font:inherit;font-size:20px;padding:12px 38px;border-radius:999px;border:1px solid #ffd696;
@@ -53,6 +50,22 @@
   #chips{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:4px 0 14px}
   #chips span{background:#ff7a1a;border:3px solid #fff;border-radius:999px;padding:7px 16px;font-size:16px;box-shadow:0 5px 0 rgba(0,0,0,.4)}
   #chips span:nth-child(2){background:#0aa6a6}#chips span:nth-child(3){background:#7a4aeb}#chips span:nth-child(4){background:#e91e7a}
+  #position{left:14px;top:196px;font-size:54px;color:#ffd23f;border-color:#ff2e88;padding:4px 20px;transform:rotate(-3deg)}
+  #position small{font-size:20px;color:#fff}
+  #itemslot{right:14px;top:150px;width:86px;height:86px;display:flex;align-items:center;justify-content:center;font-size:52px;border-color:#00e5ff;background:linear-gradient(135deg,rgba(0,229,255,.85),rgba(122,74,235,.85),rgba(255,46,136,.85))}
+  #pausebtn{right:14px;top:252px;font-size:26px;cursor:pointer;padding:6px 16px}
+  .overlay{position:fixed;inset:0;z-index:9;display:none;flex-direction:column;align-items:center;justify-content:center;
+    background:rgba(20,10,60,.62);color:#fff;text-align:center}
+  .overlay h1{font-size:72px;margin:0 0 10px;color:#ffd23f;-webkit-text-stroke:2px #1b1440;text-shadow:0 6px 0 rgba(0,0,0,.35)}
+  .overlay p{font-size:22px;margin:4px 0 18px;font-family:Arial,sans-serif;font-weight:700}
+  .overlay button{font:inherit;font-size:22px;margin:6px;padding:13px 42px;border-radius:999px;border:3px solid #fff;
+    background:#ff6a00;color:#fff;cursor:pointer;box-shadow:0 6px 0 rgba(0,0,0,.4)}
+  .overlay button.alt{background:#0aa6a6}
+  #touch{position:fixed;inset:auto 0 0 0;z-index:8;display:none;justify-content:space-between;padding:0 12px 120px;pointer-events:none}
+  #touch .cluster{display:flex;gap:10px;pointer-events:auto}
+  #touch button{width:72px;height:72px;border-radius:50%;border:3px solid #fff;background:rgba(20,16,80,.55);
+    color:#fff;font-size:30px;font-family:inherit}
+  @media (pointer:coarse){#touch{display:flex}}
   #help{right:16px;top:118px;font-size:13px;line-height:1.65;display:none}
   .key{background:rgba(255,255,255,.16);border-radius:5px;padding:0 6px;font-family:monospace}
 </style>
@@ -68,6 +81,8 @@
   <div id="pips"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="dist" id="mission-dist"></div>
 </div>
 
+<div id="position" class="panel">1<small>ST</small> 📦</div>
+<div id="itemslot" class="panel">?</div>
 <div id="compass" class="panel">W&nbsp;&nbsp;NW&nbsp;&nbsp;<b>N</b>&nbsp;&nbsp;NE&nbsp;&nbsp;E</div>
 <div id="stats" class="panel">
   <div>🪙 <b id="coins">0</b> shells</div>
@@ -95,13 +110,30 @@
 
 <div id="title">
   <h1>SENJA <span>BAY</span></h1>
-  <p>One golden hour, one small coastal city, six parcels to deliver before the
-     lighthouse lamp takes over from the sun. Cross it on foot or take the little
-     orange car — every road, beach and landmark is yours.</p>
-  <div id="chips"><span>📦 6 PARCELS</span><span>🗺 OPEN WORLD</span><span>🚗 DRIVE OR WALK</span><span>🌅 GOLDEN HOUR</span></div><button id="start">▶ START DELIVERING</button>
-  <div id="controls">WASD move · mouse drag look · E enter car · Shift run · M map</div>
+  <p>Festival day in a coastal open-world city! Race the kerbed avenues, dodge
+     traffic and crowds, grab the golden route and deliver six parcels —
+     on foot or in the little orange car. Every road and landmark is yours.</p>
+  <div id="chips"><span>📦 6 PARCELS</span><span>🗺 OPEN WORLD</span><span>🚗 DRIVE OR WALK</span><span>🏁 FESTIVAL GP</span></div><button id="start">▶ START DELIVERING</button>
+  <div id="controls">WASD move · mouse drag look · E enter car · Shift run · M map · P pause</div>
 </div>
 
+<button id="pausebtn" class="panel" aria-label="Pause">⏸</button>
+<div id="pause" class="overlay">
+  <h1>⏸ PAUSED</h1>
+  <p>Senja Bay Festival GP — six parcels, one golden route.</p>
+  <button id="resume">▶ RESUME</button>
+  <button id="restart" class="alt">↻ RESTART</button>
+  <button id="sound" class="alt">🔊 SOUND ON/OFF</button>
+</div>
+<div id="victory" class="overlay">
+  <h1>🏆 YOU WIN!</h1>
+  <p id="victory-score">All six parcels delivered!</p>
+  <button id="again">▶ PLAY AGAIN</button>
+</div>
+<div id="touch">
+  <div class="cluster"><button data-key="KeyA">◀</button><button data-key="KeyD">▶</button></div>
+  <div class="cluster"><button data-key="KeyE">🚗</button><button data-key="KeyS">▼</button><button data-key="KeyW">▲</button></div>
+</div>
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>
